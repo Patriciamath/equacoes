@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aventura das Equações: Mistério dos Sistemas Lineares</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --secondary: #ec4899;
+      --accent: #f59e0b;
+      --success: #10b981;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #fce7f3 50%, #fef3c7 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Animações personalizadas */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
+    }
+
+    .animate-float {
+      animation: float 3.2s ease-in-out infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .animate-shake {
+      animation: shake 0.45s ease-in-out;
+    }
+
+    .btn-3d {
+      transition: all 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+    }
+    .btn-3d:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.18);
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    /* Balão de fala com ponteiro */
+    .speech-bubble {
+      position: relative;
+      background: #ffffff;
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      border: 3px solid #e0e7ff;
+    }
+
+    @media (min-width: 768px) {
+      .speech-bubble::before {
+        content: '';
+        position: absolute;
+        left: -16px;
+        top: 28px;
+        border-width: 12px 16px 12px 0;
+        border-style: solid;
+        border-color: transparent #e0e7ff transparent transparent;
+      }
+      .speech-bubble::after {
+        content: '';
+        position: absolute;
+        left: -11px;
+        top: 31px;
+        border-width: 9px 13px 9px 0;
+        border-style: solid;
+        border-color: transparent #ffffff transparent transparent;
+      }
+    }
+
+    /* Estilo dos inputs matemáticos */
+    .math-input {
+      width: 4.2rem;
+      height: 3.1rem;
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      border-radius: 0.85rem;
+      border: 3px solid #c7d2fe;
+      background-color: #f8fafc;
+      color: #1e1b4b;
+      transition: all 0.2s;
+    }
+    .math-input:focus {
+      outline: none;
+      border-color: #4f46e5;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
+    }
+    .math-input.correct {
+      border-color: #10b981;
+      background-color: #ecfdf5;
+      color: #065f46;
+    }
+    .math-input.wrong {
+      border-color: #ef4444;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    /* Confetes */
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      top: -20px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+  <!-- BARRA SUPERIOR (HUD) -->
+  <header class="w-full bg-white/85 backdrop-blur-md border-b-2 border-indigo-100 sticky top-0 z-40 px-4 py-2.5 shadow-sm">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Logo / Botão Home -->
+      <button onclick="goHome()" class="flex items-center gap-2 text-indigo-700 hover:text-indigo-900 font-display font-bold text-lg sm:text-xl transition">
+        <span class="bg-indigo-600 text-white p-1.5 rounded-xl shadow-sm">⚖️</span>
+        <span>Aventura das Equações</span>
+      </button>
+
+      <!-- Barra de Progresso (visível apenas jogando) -->
+      <div id="hud-progress-container" class="hidden flex-1 max-w-xs mx-2">
+        <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+          <span id="hud-level-label">Nível 1 de 6</span>
+          <span id="hud-mode-badge" class="text-indigo-600">Tutorial Guiado</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden p-0.5">
+          <div id="hud-progress-bar" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-500" style="width: 16%"></div>
+        </div>
+      </div>
+
+      <!-- Pontuação, Estrelas e Áudio -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full font-display font-bold text-amber-800 text-sm sm:text-base">
+          <span>⭐</span>
+          <span id="hud-stars">0</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-indigo-100 border border-indigo-300 px-3 py-1 rounded-full font-display font-bold text-indigo-800 text-sm sm:text-base">
+          <span>🏆</span>
+          <span id="hud-score">0</span>
+        </div>
+        <button id="btn-sound" onclick="toggleSound()" title="Ativar/Desativar Sons" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 w-full max-w-5xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
+
+    <!-- ========================================== -->
+    <!-- TELA 1: INÍCIO / SELEÇÃO DE MODO           -->
+    <!-- ========================================== -->
+    <section id="screen-home" class="animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-indigo-100 p-6 sm:p-10 text-center">
+        
+        <!-- Ilustração dos Personagens na Tela Inicial -->
+        <div class="flex justify-center items-end gap-4 sm:gap-8 mb-6">
+          <!-- Professora Clara -->
+          <div class="flex flex-col items-center animate-float" style="animation-delay: 0s;">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-md" id="hero-clara-container"></div>
+            <span class="mt-2 bg-indigo-100 text-indigo-800 text-xs font-extrabold px-3 py-1 rounded-full">Profa. Clara</span>
+          </div>
+
+          <!-- Balança Central Ilustrada -->
+          <div class="hidden sm:flex flex-col items-center mb-2">
+            <svg width="110" height="90" viewBox="0 0 120 100" fill="none">
+              <rect x="40" y="85" width="40" height="10" rx="5" fill="#4F46E5"/>
+              <rect x="56" y="25" width="8" height="62" rx="4" fill="#6366F1"/>
+              <path d="M20 32 L100 22" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="60" cy="27" r="7" fill="#F59E0B"/>
+              <!-- Prato Esquerdo -->
+              <path d="M20 32 L10 55 L30 55 Z" stroke="#94A3B8" stroke-width="2" fill="none"/>
+              <ellipse cx="20" cy="56" rx="16" ry="5" fill="#EC4899"/>
+              <circle cx="20" cy="48" r="7" fill="#EF4444"/>
+              <!-- Prato Direito -->
+              <path d="M100 22 L90 45 L110 45 Z" stroke="#94A3B8" stroke-width="2" fill="none"/>
+              <ellipse cx="100" cy="46" rx="16" ry="5" fill="#10B981"/>
+              <rect x="93" y="34" width="14" height="10" rx="2" fill="#FBBF24"/>
+            </svg>
+          </div>
+
+          <!-- Detetive Léo -->
+          <div class="flex flex-col items-center animate-float" style="animation-delay: 0.8s;">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-md" id="hero-leo-container"></div>
+            <span class="mt-2 bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full">Detetive Léo</span>
+          </div>
+        </div>
+
+        <span class="inline-block bg-purple-100 text-purple-700 font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full mb-3 uppercase tracking-wider">
+          Matemática Visual e Interativa
+        </span>
+        <h1 class="text-3xl sm:text-5xl font-bold text-slate-900 mb-3 leading-tight">
+          O Mistério dos <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-pink-600">Sistemas Lineares</span>
+        </h1>
+        <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-medium">
+          Descubra o valor oculto de frutas, poções mágicas e das famosas variáveis <strong>x</strong> e <strong>y</strong>! Aprenda passo a passo com a <strong>Professora Clara</strong> ou encare os enigmas do <strong>Detetive Léo</strong>.
+        </p>
+
+        <!-- Cartões de Seleção de Modo -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto">
+          <!-- Modo 1: Tutorial Guiado -->
+          <button onclick="startGame('tutorial')" class="btn-3d group text-left bg-gradient-to-br from-indigo-50 to-blue-50 hover:from-indigo-100 hover:to-blue-100 border-3 border-indigo-300 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="bg-indigo-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">PASSO A PASSO</span>
+                <span class="text-3xl group-hover:scale-110 transition">👩‍🏫</span>
+              </div>
+              <h2 class="text-2xl font-bold text-indigo-950 mb-2">Tutorial Guiado</h2>
+              <p class="text-slate-600 text-sm leading-relaxed">
+                Ideal para aprender do zero! A Profa. Clara explica cada etapa visualmente: <strong>Comparação de Itens</strong>, <strong>Método da Substituição</strong> e <strong>Método da Adição</strong>.
+              </p>
+            </div>
+            <div class="mt-5 inline-flex items-center gap-2 font-display font-bold text-indigo-600 group-hover:translate-x-1 transition">
+              <span>Começar Aprendizado</span>
+              <span>➔</span>
+            </div>
+          </button>
+
+          <!-- Modo 2: Desafio / Aventura -->
+          <button onclick="startGame('challenge')" class="btn-3d group text-left bg-gradient-to-br from-amber-50 to-pink-50 hover:from-amber-100 hover:to-pink-100 border-3 border-amber-300 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="bg-pink-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">6 MISSÕES PROGRESSIVAS</span>
+                <span class="text-3xl group-hover:scale-110 transition">🕵️‍♂️</span>
+              </div>
+              <h2 class="text-2xl font-bold text-slate-900 mb-2">Modo Desafio</h2>
+              <p class="text-slate-600 text-sm leading-relaxed">
+                Resolva mistérios da feira, da loja de magia e enigmas algébricos com <strong>x</strong> e <strong>y</strong>! Ganhe pontos extras ao acertar de primeira.
+              </p>
+            </div>
+            <div class="mt-5 inline-flex items-center gap-2 font-display font-bold text-pink-600 group-hover:translate-x-1 transition">
+              <span>Iniciar Missões</span>
+              <span>➔</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Seleção Rápida de Fase -->
+        <div class="mt-8 pt-6 border-t border-slate-200">
+          <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ou escolha uma fase específica para treinar:</p>
+          <div id="level-selector-pills" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TELA 2: ÁREA DE JOGO / FASE ATIVA          -->
+    <!-- ========================================== -->
+    <section id="screen-game" class="hidden space-y-5">
+      
+      <!-- Card do Personagem + Balão de Fala -->
+      <div class="flex flex-col md:flex-row items-center md:items-start gap-4 animate-pop">
+        <!-- Avatar do Personagem -->
+        <div class="flex flex-col items-center shrink-0">
+          <div id="active-character-svg" class="w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-full p-2 shadow-md border-4 border-indigo-200 animate-float"></div>
+          <span id="active-character-name" class="mt-1.5 bg-indigo-600 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow-sm">
+            Profa. Clara
+          </span>
+        </div>
+
+        <!-- Balão de Fala -->
+        <div class="speech-bubble flex-1 p-4 sm:p-5 w-full">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span id="stage-badge" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
+              Nível 1 • Comparação Visual
+            </span>
+            <button onclick="requestHint()" class="text-xs sm:text-sm font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 px-3 py-1 rounded-full transition flex items-center gap-1">
+              <span>💡</span> Pedir Dica
+            </button>
+          </div>
+          <h2 id="stage-title" class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">A Barraca de Frutas</h2>
+          <p id="character-dialogue" class="text-slate-700 text-sm sm:text-base leading-relaxed">
+            Olá! Vamos descobrir quanto custa cada fruta observando duas compras feitas na feira!
+          </p>
+
+          <!-- Caixa de Dica Dinâmica (oculta até pedir dica ou errar) -->
+          <div id="hint-box" class="hidden mt-3 p-3 bg-amber-50 border-l-4 border-amber-400 rounded-r-xl text-sm text-amber-900 flex items-start gap-2">
+            <span class="text-lg">🔍</span>
+            <div id="hint-text" class="font-medium"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quadro Interativo do Problema -->
+      <div id="problem-board" class="bg-white rounded-3xl shadow-xl border-4 border-indigo-100 p-5 sm:p-8 animate-pop">
+        
+        <!-- 1. Representação Visual das Duas Equações -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6" id="equations-visual-container">
+          <!-- Preenchido via JS -->
+        </div>
+
+        <!-- 2. Área de Explicação Passo a Passo (Para Tutorial ou Revisão Visual) -->
+        <div id="step-by-step-box" class="mb-6 bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-indigo-900 text-base sm:text-lg flex items-center gap-2">
+              <span>🧠</span>
+              <span id="method-title">Como resolver passo a passo:</span>
+            </h3>
+            <span id="method-tag" class="text-xs font-bold bg-white text-indigo-700 px-2.5 py-1 rounded-full border border-indigo-200">
+              Método da Substituição
+            </span>
+          </div>
+          <div id="steps-content" class="space-y-3 text-sm sm:text-base text-slate-700">
+            <!-- Passos interativos preenchidos via JS -->
+          </div>
+        </div>
+
+        <!-- 3. Painel de Resposta do Jogador -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5">
+          <h3 class="font-display font-bold text-slate-800 text-center text-lg mb-4">
+            🎯 Digite os valores finais para solucionar o sistema:
+          </h3>
+
+          <div class="flex flex-wrap items-center justify-center gap-6 sm:gap-10 mb-6">
+            <!-- Variável 1 (ex: Maçã ou X) -->
+            <div class="flex items-center gap-3 bg-white px-5 py-3 rounded-2xl shadow-sm border-2 border-indigo-100">
+              <div id="input-var1-icon" class="text-3xl font-display font-bold text-indigo-600">x</div>
+              <span class="text-2xl font-bold text-slate-400">=</span>
+              <input type="number" id="answer-var1" class="math-input" placeholder="?" onkeydown="handleEnter(event)" />
+            </div>
+
+            <!-- Variável 2 (ex: Banana ou Y) -->
+            <div class="flex items-center gap-3 bg-white px-5 py-3 rounded-2xl shadow-sm border-2 border-pink-100">
+              <div id="input-var2-icon" class="text-3xl font-display font-bold text-pink-600">y</div>
+              <span class="text-2xl font-bold text-slate-400">=</span>
+              <input type="number" id="answer-var2" class="math-input" placeholder="?" onkeydown="handleEnter(event)" />
+            </div>
+          </div>
+
+          <!-- Feedback Visual de Acerto/Erro -->
+          <div id="feedback-banner" class="hidden mb-4 p-4 rounded-2xl text-center font-bold text-base"></div>
+
+          <!-- Botões de Ação -->
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="btn-check" onclick="checkAnswer()" class="btn-3d bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-display font-bold text-lg px-8 py-3.5 rounded-2xl flex items-center gap-2">
+              <span>✨ Verificar Resposta</span>
+            </button>
+
+            <button id="btn-next" onclick="nextLevel()" class="hidden btn-3d bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-display font-bold text-lg px-8 py-3.5 rounded-2xl flex items-center gap-2">
+              <span>Próximo Nível ➔</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TELA 3: CONCLUSÃO E CELEBRAÇÃO             -->
+    <!-- ========================================== -->
+    <section id="screen-victory" class="hidden animate-pop">
+      <div class="bg-white rounded-3xl shadow-2xl border-4 border-amber-300 p-6 sm:p-10 text-center max-w-2xl mx-auto">
+        <div class="text-6xl sm:text-7xl mb-4 animate-bounce">🏆</div>
+        <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">Parabéns, Mestre das Equações!</h2>
+        <p class="text-slate-600 text-base sm:text-lg mb-6">
+          Você desvendou todos os sistemas lineares e dominou os métodos de <strong>Substituição</strong> e <strong>Adição</strong>!
+        </p>
+
+        <!-- Resumo de Conquistas -->
+        <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8">
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+            <div class="text-3xl font-display font-bold text-amber-600" id="final-stars">18 / 18 ⭐</div>
+            <div class="text-xs font-bold text-amber-800 uppercase mt-1">Estrelas Coletadas</div>
+          </div>
+          <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4">
+            <div class="text-3xl font-display font-bold text-indigo-600" id="final-score">600 pts</div>
+            <div class="text-xs font-bold text-indigo-800 uppercase mt-1">Pontuação Total</div>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 mb-8 text-left text-sm text-emerald-900">
+          <p class="font-bold mb-1">📚 O que você aprendeu hoje:</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Um <strong>Sistema Linear</strong> tem duas ou mais equações com variáveis compartilhadas.</li>
+            <li>No <strong>Método da Substituição</strong>, isolamos uma incógnita e trocamos na outra equação.</li>
+            <li>No <strong>Método da Adição</strong>, somamos as equações para cancelar termos opostos (+y e -y).</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-4">
+          <button onclick="goHome()" class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-lg px-7 py-3.5 rounded-2xl">
+            🏠 Voltar ao Início
+          </button>
+          <button onclick="startGame('challenge')" class="btn-3d bg-pink-600 hover:bg-pink-700 text-white font-display font-bold text-lg px-7 py-3.5 rounded-2xl">
+            🔄 Jogar Modo Desafio
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-4 px-4">
+    Jogo Educativo Interativo • Sistemas de Equações Lineares do 1º Grau
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- SCRIPT DO JOGO, ÁUDIO E PERSONAGENS SVG    -->
+  <!-- ========================================== -->
+  <script>
+    // ==========================================
+    // 1. PERSONAGENS ILUSTRADOS EM SVG VETORIAL
+    // ==========================================
+    const CHARACTERS = {
+      clara: {
+        name: "Profa. Clara",
+        badgeColor: "bg-indigo-600",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <circle cx="60" cy="60" r="56" fill="#E0E7FF"/>
+            <!-- Cabelo traseiro -->
+            <path d="M25 65 C25 25, 95 25, 95 65 L98 98 L22 98 Z" fill="#4338CA"/>
+            <!-- Pescoço e Blusa -->
+            <rect x="52" y="76" width="16" height="16" rx="6" fill="#FDBA74"/>
+            <path d="M28 112 C28 92, 92 92, 92 112 Z" fill="#EC4899"/>
+            <path d="M48 92 L60 105 L72 92 Z" fill="#FFFFFF"/>
+            <!-- Rosto -->
+            <circle cx="60" cy="56" r="26" fill="#FED7AA"/>
+            <!-- Franja -->
+            <path d="M34 52 C38 30, 82 30, 86 52 C74 42, 46 42, 34 52 Z" fill="#312E81"/>
+            <!-- Óculos -->
+            <circle cx="49" cy="56" r="9" stroke="#1E1B4B" stroke-width="3" fill="#FFFFFF" fill-opacity="0.35"/>
+            <circle cx="71" cy="56" r="9" stroke="#1E1B4B" stroke-width="3" fill="#FFFFFF" fill-opacity="0.35"/>
+            <line x1="58" y1="56" x2="62" y2="56" stroke="#1E1B4B" stroke-width="3"/>
+            <!-- Olhos -->
+            <circle cx="49" cy="56" r="3" fill="#1E1B4B"/>
+            <circle cx="71" cy="56" r="3" fill="#1E1B4B"/>
+            <circle cx="50" cy="55" r="1" fill="#FFF"/>
+            <circle cx="72" cy="55" r="1" fill="#FFF"/>
+            <!-- Bochechas e Sorriso -->
+            <circle cx="41" cy="64" r="3.5" fill="#F472B6" opacity="0.5"/>
+            <circle cx="79" cy="64" r="3.5" fill="#F472B6" opacity="0.5"/>
+            <path d="M52 67 Q60 75 68 67" stroke="#9A3412" stroke-width="3" stroke-linecap="round" fill="none"/>
+          </svg>
+        `
+      },
+      leo: {
+        name: "Detetive Léo",
+        badgeColor: "bg-amber-600",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <circle cx="60" cy="60" r="56" fill="#FEF3C7"/>
+            <!-- Capa / Casaco Detetive -->
+            <rect x="52" y="76" width="16" height="16" rx="6" fill="#FDBA74"/>
+            <path d="M26 112 C26 90, 94 90, 94 112 Z" fill="#D97706"/>
+            <path d="M45 92 L60 110 L75 92 Z" fill="#FEF08A"/>
+            <!-- Rosto -->
+            <circle cx="60" cy="58" r="25" fill="#FED7AA"/>
+            <!-- Cabelo -->
+            <path d="M35 50 C35 32, 85 32, 85 50 Z" fill="#78350F"/>
+            <!-- Chapéu de Detetive -->
+            <ellipse cx="60" cy="36" rx="34" ry="7" fill="#92400E"/>
+            <path d="M38 36 C38 18, 82 18, 82 36 Z" fill="#B45309"/>
+            <rect x="38" y="31" width="44" height="5" fill="#451A03"/>
+            <!-- Olhos -->
+            <circle cx="50" cy="57" r="3.2" fill="#1E293B"/>
+            <circle cx="70" cy="57" r="3.2" fill="#1E293B"/>
+            <!-- Sorriso confiante -->
+            <path d="M53 68 Q62 74 69 66" stroke="#9A3412" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <!-- Lupa -->
+            <circle cx="88" cy="82" r="11" stroke="#475569" stroke-width="4" fill="#BAE6FD" fill-opacity="0.6"/>
+            <line x1="96" y1="90" x2="106" y2="102" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      mago: {
+        name: "Mestre Arquimedes",
+        badgeColor: "bg-purple-600",
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <circle cx="60" cy="60" r="56" fill="#F3E8FF"/>
+            <!-- Manto Mágico -->
+            <path d="M25 112 C25 88, 95 88, 95 112 Z" fill="#7E22CE"/>
+            <!-- Rosto -->
+            <circle cx="60" cy="60" r="24" fill="#FED7AA"/>
+            <!-- Barba Branca -->
+            <path d="M38 64 C38 92, 82 92, 82 64 C72 72, 48 72, 38 64 Z" fill="#F8FAFC"/>
+            <!-- Chapéu de Mago -->
+            <ellipse cx="60" cy="40" rx="36" ry="7" fill="#581C87"/>
+            <path d="M36 40 L60 8 L84 40 Z" fill="#6B21A8"/>
+            <text x="55" y="32" fill="#FBBF24" font-size="14" font-weight="bold">★</text>
+            <!-- Olhos -->
+            <circle cx="51" cy="56" r="3" fill="#1E293B"/>
+            <circle cx="69" cy="56" r="3" fill="#1E293B"/>
+          </svg>
+        `
+      }
+    };
+
+    // ==========================================
+    // 2. SINTETIZADOR DE ÁUDIO (WEB AUDIO API)
+    // ==========================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'success') {
+          // Acorde alegre (Dó - Mi - Sol - Dó)
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + i * 0.09);
+            g.gain.setValueAtTime(0.18, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.09 + 0.3);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + i * 0.09);
+            o.stop(now + i * 0.09 + 0.3);
+          });
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(165, now + 0.25);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'hint') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.1);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {
+        // Ignora caso o navegador bloqueie áudio antes de interação
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSound('click');
+    }
+
+    // ==========================================
+    // 3. BANCO DE NÍVEIS PROGRESSIVOS
+    // ==========================================
+    const LEVELS = [
+      {
+        id: 1,
+        character: 'clara',
+        badge: 'Nível 1 • Introdução Visual',
+        title: 'A Barraca de Frutas da Feira',
+        methodName: 'Comparação Direta (Substituição Simples)',
+        dialogue: 'Bem-vindo! Antes de usarmos letras como x e y, vamos olhar para itens reais! Veja duas compras na feira e descubra o preço de cada fruta.',
+        eq1: {
+          label: '1ª Compra (Pista Direta)',
+          visualHtml: `<span class="text-3xl">🍎 + 🍎</span>`,
+          mathText: '2 Maçãs = R$ 8',
+          total: 'R$ 8'
+        },
+        eq2: {
+          label: '2ª Compra (Cesta Mista)',
+          visualHtml: `<span class="text-3xl">🍎 + 🍌</span>`,
+          mathText: '1 Maçã + 1 Banana = R$ 7',
+          total: 'R$ 7'
+        },
+        var1: { symbol: '🍎', name: 'Maçã (R$)', value: 4 },
+        var2: { symbol: '🍌', name: 'Banana (R$)', value: 3 },
+        hint: 'Olhe a 1ª Compra: duas maçãs custam R$ 8. Divida 8 por 2 para achar o preço de 1 maçã! Depois substitua na 2ª compra.',
+        steps: [
+          {
+            title: 'Passo 1: Descubra o valor da Maçã (🍎)',
+            text: 'Se 2 maçãs iguais custam R$ 8, então cada maçã custa 8 ÷ 2 = <strong>R$ 4</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Substitua na 2ª Compra',
+            text: 'Sabemos que 🍎 + 🍌 = 7. Trocando 🍎 por 4, temos: <strong>4 + 🍌 = 7</strong>. Quanto falta para 7?',
+            interactive: true,
+            prompt: '4 + 🍌 = 7 ➔ 🍌 =',
+            expected: 3
+          }
+        ]
+      },
+      {
+        id: 2,
+        character: 'mago',
+        badge: 'Nível 2 • Loja de Aventura',
+        title: 'Poções e Escudos Mágicos',
+        methodName: 'Método da Substituição',
+        dialogue: 'Saudações, viajante! Preciso precificar meus itens mágicos. Na primeira equação, o preço da Poção (P) já está isolado em função do Escudo (E)!',
+        eq1: {
+          label: 'Equação 1 (Relação)',
+          visualHtml: `<span class="text-2xl font-bold text-purple-700">🧪 = 🛡️ + 2</span>`,
+          mathText: 'Poção custa 2 moedas a mais que o Escudo',
+          total: 'P = E + 2'
+        },
+        eq2: {
+          label: 'Equação 2 (Pacote Completo)',
+          visualHtml: `<span class="text-2xl font-bold text-indigo-700">🧪 + 🛡️ = 10</span>`,
+          mathText: '1 Poção + 1 Escudo = 10 moedas',
+          total: 'P + E = 10'
+        },
+        var1: { symbol: '🧪', name: 'Poção (P)', value: 6 },
+        var2: { symbol: '🛡️', name: 'Escudo (E)', value: 4 },
+        hint: 'Troque a Poção (🧪) da segunda equação por (🛡️ + 2). Você terá: (🛡️ + 2) + 🛡️ = 10, ou seja, 2 Escudos + 2 = 10!',
+        steps: [
+          {
+            title: 'Passo 1: Substituir 🧪 por (🛡️ + 2)',
+            text: 'Na 2ª equação (🧪 + 🛡️ = 10), colocamos (🛡️ + 2) no lugar de 🧪: <br><strong>(🛡️ + 2) + 🛡️ = 10</strong> ➔ <strong>2·🛡️ + 2 = 10</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Encontrar o valor do Escudo (🛡️)',
+            text: 'Se 2·🛡️ + 2 = 10, subtraímos 2 dos dois lados: 2·🛡️ = 8.',
+            interactive: true,
+            prompt: '2 · 🛡️ = 8 ➔ 🛡️ =',
+            expected: 4
+          },
+          {
+            title: 'Passo 3: Calcular a Poção (🧪)',
+            text: 'Agora volte na 1ª equação: 🧪 = 🛡️ + 2. Como 🛡️ = 4, então 🧪 = 4 + 2 = <strong>6</strong>.',
+            interactive: false
+          }
+        ]
+      },
+      {
+        id: 3,
+        character: 'clara',
+        badge: 'Nível 3 • Álgebra com X e Y',
+        title: 'Transição para Variáveis: x e y',
+        methodName: 'Método da Substituição',
+        dialogue: 'Excelente! Agora vamos trocar as figuras pelas letras clássicas da matemática: x e y. O raciocínio é exatamente o mesmo!',
+        eq1: {
+          label: 'Equação (I)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-indigo-700">x = 2y</span>`,
+          mathText: 'x vale o dobro de y',
+          total: 'Isolada'
+        },
+        eq2: {
+          label: 'Equação (II)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-pink-700">x + y = 15</span>`,
+          mathText: 'A soma de x e y é 15',
+          total: '15'
+        },
+        var1: { symbol: 'x', name: 'Valor de x', value: 10 },
+        var2: { symbol: 'y', name: 'Valor de y', value: 5 },
+        hint: 'Como x = 2y, substitua o "x" na segunda equação por "2y". Vai ficar: 2y + y = 15, que é o mesmo que 3y = 15!',
+        steps: [
+          {
+            title: 'Passo 1: Substituir x por 2y na Equação (II)',
+            text: 'Temos <strong>x + y = 15</strong>. Como x = 2y, escrevemos: <strong>2y + y = 15</strong> ➔ <strong>3y = 15</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Descobrir o valor de y',
+            text: 'Dividindo 15 por 3, encontramos y:',
+            interactive: true,
+            prompt: '3y = 15 ➔ y =',
+            expected: 5
+          },
+          {
+            title: 'Passo 3: Descobrir o valor de x',
+            text: 'Como x = 2y e y = 5, fazemos x = 2 × 5 = <strong>10</strong>.',
+            interactive: false
+          }
+        ]
+      },
+      {
+        id: 4,
+        character: 'leo',
+        badge: 'Nível 4 • Método da Adição',
+        title: 'O Truque do Cancelamento (+y e -y)',
+        methodName: 'Método da Adição',
+        dialogue: 'Detetive Léo na área! Veja que pista genial: temos "+ y" em cima e "- y" embaixo. Se somarmos as duas equações verticalmente, o y desaparece!',
+        eq1: {
+          label: 'Equação (I)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-indigo-700">x + y = 12</span>`,
+          mathText: 'Soma dos números = 12',
+          total: '+ y'
+        },
+        eq2: {
+          label: 'Equação (II)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-pink-700">x - y = 4</span>`,
+          mathText: 'Diferença dos números = 4',
+          total: '- y'
+        },
+        var1: { symbol: 'x', name: 'Valor de x', value: 8 },
+        var2: { symbol: 'y', name: 'Valor de y', value: 4 },
+        hint: 'Some coluna por coluna: (x + x) + (y - y) = (12 + 4). Isso dá 2x + 0 = 16! Logo, x = 8.',
+        steps: [
+          {
+            title: 'Passo 1: Somar as duas equações',
+            text: 'Somando termo a termo:<br>• <strong>x + x = 2x</strong><br>• <strong>+y - y = 0</strong> (cancelou!)<br>• <strong>12 + 4 = 16</strong><br>Resultado: <strong>2x = 16</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Calcular x',
+            text: 'Se 2x = 16, quanto vale x?',
+            interactive: true,
+            prompt: '2x = 16 ➔ x =',
+            expected: 8
+          },
+          {
+            title: 'Passo 3: Substituir x para achar y',
+            text: 'Voltando na Equação (I): x + y = 12. Como x = 8, temos 8 + y = 12 ➔ <strong>y = 4</strong>.',
+            interactive: false
+          }
+        ]
+      },
+      {
+        id: 5,
+        character: 'leo',
+        badge: 'Nível 5 • Coeficientes Maiores',
+        title: 'Investigação no Cofre Central',
+        methodName: 'Método da Adição',
+        dialogue: 'A senha do cofre depende de x e y! Observe que novamente temos +2y e -2y. Use o Método da Adição para eliminar o y rapidamente!',
+        eq1: {
+          label: 'Equação (I)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-indigo-700">2x + 2y = 20</span>`,
+          mathText: 'Primeiro código',
+          total: '+ 2y'
+        },
+        eq2: {
+          label: 'Equação (II)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-pink-700">3x - 2y = 10</span>`,
+          mathText: 'Segundo código',
+          total: '- 2y'
+        },
+        var1: { symbol: 'x', name: 'Valor de x', value: 6 },
+        var2: { symbol: 'y', name: 'Valor de y', value: 4 },
+        hint: 'Some as equações: (2x + 3x) = 5x. Os termos +2y e -2y se anulam! Do lado direito: 20 + 10 = 30. Então 5x = 30!',
+        steps: [
+          {
+            title: 'Passo 1: Somar as equações para cancelar 2y',
+            text: '(2x + 3x) + (2y - 2y) = 20 + 10 ➔ <strong>5x = 30</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Descobrir x',
+            text: 'Divida 30 por 5:',
+            interactive: true,
+            prompt: '5x = 30 ➔ x =',
+            expected: 6
+          },
+          {
+            title: 'Passo 3: Descobrir y',
+            text: 'Na Equação (I): 2(6) + 2y = 20 ➔ 12 + 2y = 20 ➔ 2y = 8 ➔ <strong>y = 4</strong>.',
+            interactive: false
+          }
+        ]
+      },
+      {
+        id: 6,
+        character: 'clara',
+        badge: 'Nível 6 • Desafio Final',
+        title: 'O Grande Enigma dos Mestres',
+        methodName: 'Substituição ou Adição',
+        dialogue: 'Você chegou ao desafio final! Aqui podemos isolar x na primeira equação (x = 11 - y) e substituir na segunda, ou multiplicar a primeira por 2. Escolha sua estratégia!',
+        eq1: {
+          label: 'Equação (I)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-indigo-700">x + y = 11</span>`,
+          mathText: 'Dica: x = 11 - y',
+          total: '11'
+        },
+        eq2: {
+          label: 'Equação (II)',
+          visualHtml: `<span class="text-3xl font-display font-bold text-pink-700">2x + y = 18</span>`,
+          mathText: 'Dica: x + (x + y) = 18',
+          total: '18'
+        },
+        var1: { symbol: 'x', name: 'Valor de x', value: 7 },
+        var2: { symbol: 'y', name: 'Valor de y', value: 4 },
+        hint: 'Olha que truque legal: 2x + y é o mesmo que x + (x + y)! Como você já sabe que x + y = 11, então x + 11 = 18!',
+        steps: [
+          {
+            title: 'Passo 1: Isolar x na Equação (I)',
+            text: 'De x + y = 11, tiramos que <strong>x = 11 - y</strong>.',
+            interactive: false
+          },
+          {
+            title: 'Passo 2: Substituir na Equação (II)',
+            text: '2(11 - y) + y = 18 ➔ 22 - 2y + y = 18 ➔ 22 - y = 18.',
+            interactive: true,
+            prompt: '22 - y = 18 ➔ y =',
+            expected: 4
+          },
+          {
+            title: 'Passo 3: Concluir o valor de x',
+            text: 'Como x + 4 = 11, temos <strong>x = 7</strong>!',
+            interactive: false
+          }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 4. ESTADO DO JOGO
+    // ==========================================
+    let gameState = {
+      mode: 'tutorial', // 'tutorial' ou 'challenge'
+      currentLevelIndex: 0,
+      score: 0,
+      stars: 0,
+      attemptsOnCurrentLevel: 0,
+      completedLevels: new Set()
+    };
+
+    // Inicializa elementos visuais da tela inicial
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('hero-clara-container').innerHTML = CHARACTERS.clara.svg;
+      document.getElementById('hero-leo-container').innerHTML = CHARACTERS.leo.svg;
+      renderLevelPills();
+    });
+
+    function renderLevelPills() {
+      const container = document.getElementById('level-selector-pills');
+      container.innerHTML = LEVELS.map((lvl, idx) => `
+        <button onclick="jumpToLevel(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition">
+          Fase ${lvl.id}: ${lvl.title.split(' ').slice(0, 3).join(' ')}...
+        </button>
+      `).join('');
+    }
+
+    // ==========================================
+    // 5. NAVEGAÇÃO ENTRE TELAS E FASES
+    // ==========================================
+    function showScreen(screenId) {
+      ['screen-home', 'screen-game', 'screen-victory'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+
+      const hudProgress = document.getElementById('hud-progress-container');
+      if (screenId === 'screen-game') {
+        hudProgress.classList.remove('hidden');
+      } else {
+        hudProgress.classList.add('hidden');
+      }
+    }
+
+    function goHome() {
+      playSound('click');
+      showScreen('screen-home');
+    }
+
+    function startGame(mode) {
+      playSound('click');
+      gameState.mode = mode;
+      gameState.currentLevelIndex = 0;
+      gameState.score = 0;
+      gameState.stars = 0;
+      gameState.completedLevels.clear();
+      updateHUD();
+      loadLevel(0);
+      showScreen('screen-game');
+    }
+
+    function jumpToLevel(index) {
+      playSound('click');
+      gameState.mode = 'tutorial';
+      gameState.currentLevelIndex = index;
+      updateHUD();
+      loadLevel(index);
+      showScreen('screen-game');
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-stars').textContent = gameState.stars;
+      document.getElementById('hud-score').textContent = gameState.score;
+      document.getElementById('hud-level-label').textContent = `Nível ${gameState.currentLevelIndex + 1} de ${LEVELS.length}`;
+      document.getElementById('hud-mode-badge').textContent = gameState.mode === 'tutorial' ? '👩‍🏫 Tutorial Guiado' : '🕵️‍♂️ Modo Desafio';
+      
+      const pct = ((gameState.currentLevelIndex + 1) / LEVELS.length) * 100;
+      document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+    }
+
+    // ==========================================
+    // 6. CARREGAMENTO DE CADA NÍVEL
+    // ==========================================
+    function loadLevel(index) {
+      const level = LEVELS[index];
+      const char = CHARACTERS[level.character];
+      gameState.attemptsOnCurrentLevel = 0;
+
+      // Atualiza Personagem e Falas
+      document.getElementById('active-character-svg').innerHTML = char.svg;
+      const nameBadge = document.getElementById('active-character-name');
+      nameBadge.textContent = char.name;
+      nameBadge.className = `mt-1.5 text-white text-xs font-bold px-3 py-0.5 rounded-full shadow-sm ${char.badgeColor}`;
+
+      document.getElementById('stage-badge').textContent = level.badge;
+      document.getElementById('stage-title').textContent = level.title;
+      document.getElementById('character-dialogue').textContent = level.dialogue;
+
+      // Oculta dica e feedback anteriores
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('feedback-banner').classList.add('hidden');
+      document.getElementById('btn-check').classList.remove('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+
+      // Renderiza as 2 Equações Visuais
+      const eqContainer = document.getElementById('equations-visual-container');
+      eqContainer.innerHTML = `
+        <div class="bg-gradient-to-br from-indigo-50 to-white border-2 border-indigo-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-500 mb-2">${level.eq1.label}</span>
+          <div class="my-1">${level.eq1.visualHtml}</div>
+          <p class="text-sm font-bold text-slate-600 mt-1">${level.eq1.mathText}</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-pink-50 to-white border-2 border-pink-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-pink-500 mb-2">${level.eq2.label}</span>
+          <div class="my-1">${level.eq2.visualHtml}</div>
+          <p class="text-sm font-bold text-slate-600 mt-1">${level.eq2.mathText}</p>
+        </div>
+      `;
+
+      // Configura Caixa Passo a Passo (Visível no Tutorial; no Desafio aparece se pedir dica ou ao acertar)
+      const stepBox = document.getElementById('step-by-step-box');
+      document.getElementById('method-tag').textContent = level.methodName;
+
+      if (gameState.mode === 'tutorial') {
+        stepBox.classList.remove('hidden');
+        renderSteps(level);
+      } else {
+        stepBox.classList.add('hidden');
+      }
+
+      // Configura Inputs das Variáveis
+      document.getElementById('input-var1-icon').textContent = level.var1.symbol;
+      document.getElementById('input-var2-icon').textContent = level.var2.symbol;
+
+      const inp1 = document.getElementById('answer-var1');
+      const inp2 = document.getElementById('answer-var2');
+      inp1.value = '';
+      inp2.value = '';
+      inp1.disabled = false;
+      inp2.disabled = false;
+      inp1.className = 'math-input';
+      inp2.className = 'math-input';
+
+      updateHUD();
+    }
+
+    function renderSteps(level) {
+      const stepsContainer = document.getElementById('steps-content');
+      stepsContainer.innerHTML = level.steps.map((step, i) => {
+        if (step.interactive) {
+          return `
+            <div class="bg-white p-3.5 rounded-xl border-2 border-indigo-300 shadow-sm">
+              <div class="font-bold text-indigo-900 mb-1">${step.title}</div>
+              <p class="text-slate-600 text-sm mb-2">${step.text}</p>
+              <div class="flex flex-wrap items-center gap-2 bg-indigo-50 p-2.5 rounded-lg">
+                <span class="font-display font-bold text-indigo-950">${step.prompt}</span>
+                <input type="number" id="mini-step-input" class="w-16 h-9 text-center font-bold rounded-lg border-2 border-indigo-400 focus:outline-none" placeholder="?" />
+                <button onclick="checkMiniStep(${step.expected})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">
+                  Conferir Passo
+                </button>
+                <span id="mini-step-feedback" class="text-xs font-bold"></span>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-white/80 p-3 rounded-xl border border-indigo-100">
+            <div class="font-bold text-slate-800">${step.title}</div>
+            <p class="text-slate-600 text-sm mt-0.5">${step.text}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function checkMiniStep(expected) {
+      const inp = document.getElementById('mini-step-input');
+      const fb = document.getElementById('mini-step-feedback');
+      const val = parseFloat(inp.value);
+
+      if (val === expected) {
+        playSound('success');
+        inp.classList.remove('border-red-400');
+        inp.classList.add('border-emerald-500', 'bg-emerald-50');
+        fb.textContent = '✅ Isso mesmo! Agora preencha os valores finais abaixo.';
+        fb.className = 'text-xs font-bold text-emerald-700';
+      } else {
+        playSound('error');
+        inp.classList.add('border-red-400', 'animate-shake');
+        fb.textContent = '❌ Quase! Tente dividir ou subtrair com calma.';
+        fb.className = 'text-xs font-bold text-red-600';
+        setTimeout(() => inp.classList.remove('animate-shake'), 500);
+      }
+    }
+
+    function requestHint() {
+      playSound('hint');
+      const level = LEVELS[gameState.currentLevelIndex];
+      const hintBox = document.getElementById('hint-box');
+      document.getElementById('hint-text').textContent = level.hint;
+      hintBox.classList.remove('hidden');
+
+      // Se estiver no modo desafio e pedir dica, mostra também o guia passo a passo
+      if (gameState.mode === 'challenge') {
+        const stepBox = document.getElementById('step-by-step-box');
+        renderSteps(level);
+        stepBox.classList.remove('hidden');
+      }
+    }
+
+    function handleEnter(event) {
+      if (event.key === 'Enter') {
+        checkAnswer();
+      }
+    }
+
+    // ==========================================
+    // 7. VERIFICAÇÃO DE RESPOSTA E PONTUAÇÃO
+    // ==========================================
+    function checkAnswer() {
+      const level = LEVELS[gameState.currentLevelIndex];
+      const inp1 = document.getElementById('answer-var1');
+      const inp2 = document.getElementById('answer-var2');
+      const banner = document.getElementById('feedback-banner');
+
+      const v1 = parseFloat(inp1.value);
+      const v2 = parseFloat(inp2.value);
+
+      if (isNaN(v1) || isNaN(v2)) {
+        playSound('error');
+        banner.textContent = '⚠️ Preencha os dois campos antes de verificar!';
+        banner.className = 'mb-4 p-3 rounded-2xl text-center font-bold text-sm bg-amber-100 text-amber-800 border border-amber-300';
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      const isVar1Correct = v1 === level.var1.value;
+      const isVar2Correct = v2 === level.var2.value;
+
+      inp1.classList.toggle('correct', isVar1Correct);
+      inp1.classList.toggle('wrong', !isVar1Correct);
+      inp2.classList.toggle('correct', isVar2Correct);
+      inp2.classList.toggle('wrong', !isVar2Correct);
+
+      if (isVar1Correct && isVar2Correct) {
+        // ACERTOU!
+        playSound('success');
+        inp1.disabled = true;
+        inp2.disabled = true;
+
+        // Calcula estrelas e pontos
+        const earnedStars = gameState.attemptsOnCurrentLevel === 0 ? 3 : (gameState.attemptsOnCurrentLevel === 1 ? 2 : 1);
+        const earnedPoints = earnedStars * (gameState.mode === 'challenge' ? 50 : 30);
+
+        if (!gameState.completedLevels.has(level.id)) {
+          gameState.stars += earnedStars;
+          gameState.score += earnedPoints;
+          gameState.completedLevels.add(level.id);
+        }
+
+        updateHUD();
+
+        // Revela explicação completa no modo desafio para reforço didático
+        if (gameState.mode === 'challenge') {
+          renderSteps(level);
+          document.getElementById('step-by-step-box').classList.remove('hidden');
+        }
+
+        banner.innerHTML = `🎉 <strong>Excelente!</strong> Você encontrou ${level.var1.symbol} = ${level.var1.value} e ${level.var2.symbol} = ${level.var2.value}! (+${earnedStars} ⭐ | +${earnedPoints} pts)`;
+        banner.className = 'mb-4 p-4 rounded-2xl text-center font-bold text-base bg-emerald-100 text-emerald-900 border-2 border-emerald-400 animate-pop';
+        banner.classList.remove('hidden');
+
+        document.getElementById('btn-check').classList.add('hidden');
+        const btnNext = document.getElementById('btn-next');
+        btnNext.classList.remove('hidden');
+        btnNext.innerHTML = gameState.currentLevelIndex === LEVELS.length - 1
+          ? '<span>🏆 Concluir Aventura!</span>'
+          : '<span>Próximo Nível ➔</span>';
+
+        spawnMiniConfetti(22);
+      } else {
+        // ERROU
+        playSound('error');
+        gameState.attemptsOnCurrentLevel++;
+        const board = document.getElementById('problem-board');
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 500);
+
+        let specificMsg = '';
+        if (isVar1Correct && !isVar2Correct) {
+          specificMsg = `Você acertou o valor de <strong>${level.var1.symbol} (${level.var1.value})</strong>! Agora substitua ele em uma das equações para achar <strong>${level.var2.symbol}</strong>.`;
+        } else if (!isVar1Correct && isVar2Correct) {
+          specificMsg = `Você acertou o valor de <strong>${level.var2.symbol} (${level.var2.value})</strong>! Agora substitua ele para descobrir <strong>${level.var1.symbol}</strong>.`;
+        } else {
+          specificMsg = `Ainda não é essa combinação. Clique em <strong>"💡 Pedir Dica"</strong> acima se precisar de ajuda!`;
+        }
+
+        banner.innerHTML = `🤔 ${specificMsg}`;
+        banner.className = 'mb-4 p-4 rounded-2xl text-center font-medium text-sm sm:text-base bg-red-50 text-red-800 border-2 border-red-300';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function nextLevel() {
+      playSound('click');
+      if (gameState.currentLevelIndex < LEVELS.length - 1) {
+        gameState.currentLevelIndex++;
+        loadLevel(gameState.currentLevelIndex);
+      } else {
+        // Vitória Final
+        playSound('success');
+        document.getElementById('final-stars').textContent = `${gameState.stars} / ${LEVELS.length * 3} ⭐`;
+        document.getElementById('final-score').textContent = `${gameState.score} pts`;
+        showScreen('screen-victory');
+        spawnMiniConfetti(80);
+      }
+    }
+
+    // ==========================================
+    // 8. EFEITO VISUAL DE CONFETES
+    // ==========================================
+    function spawnMiniConfetti(count) {
+      const colors = ['#4F46E5', '#EC4899', '#F59E0B', '#10B981', '#8B5CF6'];
+      for (let i = 0; i < count; i++) {
+        const conf = document.createElement('div');
+        conf.className = 'confetti-piece';
+        conf.style.left = Math.random() * 100 + 'vw';
+        conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        conf.style.animationDuration = (Math.random() * 1.8 + 1.4) + 's';
+        conf.style.animationDelay = (Math.random() * 0.3) + 's';
+        document.body.appendChild(conf);
+        setTimeout(() => conf.remove(), 3500);
+      }
+    }
+  </script>
+</body>
+</html>
